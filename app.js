@@ -912,7 +912,7 @@ function renderHomeGrid(){
       </div>`;
   }).join("");
   grid.querySelectorAll(".emp-card").forEach(card=>{
-    card.addEventListener("click", ()=>openPinScreen(card.dataset.id));
+    card.addEventListener("click", ()=>openPunchChoice(card.dataset.id));
   });
 }
 
@@ -1036,7 +1036,7 @@ async function handlePinComplete(){
       try{
         await db.collection("employees").doc(emp.id).update({ pinHash: hash });
         showToast("Code créé ✓ Bienvenue " + emp.name.split(" ")[0]);
-        proceedToPunch(emp);
+        finishPunch(emp);
       }catch(e){
         console.error(e);
         shakeDotsError("Erreur, réessayez");
@@ -1046,7 +1046,7 @@ async function handlePinComplete(){
     // mode check
     const hash = await sha256(emp.id + ":" + state.pinBuffer);
     if(hash === emp.pinHash){
-      proceedToPunch(emp);
+      finishPunch(emp);
     } else {
       shakeDotsError("Code incorrect");
     }
@@ -1055,12 +1055,63 @@ async function handlePinComplete(){
 
 document.getElementById("pin-back-btn").addEventListener("click", ()=>{
   state.pinBuffer = "";
+  state.pendingPunch = null;
   showScreen("screen-home");
 });
 
 // ============================================================
 // PUNCH FLOW
 // ============================================================
+// Menu de choix affiché quand on touche son nom : actions de pointage (selon le
+// statut) + "Scanner mon QR" (installer l'Espace équipier). — 03/12/2026
+const PUNCH_ICON = {in:"🟢", pause:"⏸️", out:"🔴", resume:"▶️"};
+function openPunchChoice(empId){
+  const emp = state.employees.find(e=>e.id===empId); if(!emp) return;
+  const {status} = lastStatusFor(emp.id);
+  const actions = nextActionsFor(status);
+  const statusLabel = status==="in" ? "En service" : status==="pause" ? "En pause" : "Hors service";
+  closeOverlay("punch-choice-ov");
+  const o = document.createElement("div"); o.id = "punch-choice-ov";
+  o.style.cssText = "position:fixed;inset:0;z-index:9000;background:rgba(6,7,10,.93);display:flex;align-items:center;justify-content:center;padding:22px;font-family:Inter,sans-serif";
+  const btns = actions.map(a=>`<button data-type="${a.type}" style="display:flex;align-items:center;gap:12px;width:100%;background:var(--gold,#d4af37);color:#1a1400;border:none;border-radius:16px;padding:18px 20px;font-size:17px;font-weight:700;cursor:pointer;margin-bottom:12px"><span style="font-size:21px">${PUNCH_ICON[a.type]||"⏱️"}</span>${a.label}</button>`).join("");
+  o.innerHTML = `<div style="width:100%;max-width:380px;text-align:center">
+    <div style="width:84px;height:84px;border-radius:50%;overflow:hidden;margin:0 auto 10px;border:2px solid var(--gold,#d4af37);display:flex;align-items:center;justify-content:center;background:#161616;font-size:30px;font-weight:700;color:var(--gold,#d4af37)">${avatarHtml(emp)}</div>
+    <div style="font-size:21px;font-weight:700;color:#f1f1f1">${escapeHtml(emp.name)}</div>
+    <div style="font-size:13px;color:#9a9a9a;margin-bottom:22px">${statusLabel}</div>
+    ${btns}
+    <button data-qr="1" style="display:flex;align-items:center;gap:12px;width:100%;background:transparent;color:#f1f1f1;border:1px solid #2f2f2f;border-radius:16px;padding:18px 20px;font-size:17px;font-weight:600;cursor:pointer;margin-bottom:12px"><span style="font-size:21px">📱</span>Scanner mon QR code</button>
+    <button data-cancel="1" style="width:100%;background:none;color:#9a9a9a;border:none;padding:10px;font-size:15px;cursor:pointer">Annuler</button>
+  </div>`;
+  document.body.appendChild(o);
+  o.querySelectorAll("[data-type]").forEach(b=>b.addEventListener("click", ()=>{ state.pendingPunch = b.dataset.type; closeOverlay("punch-choice-ov"); openPinScreen(emp.id); }));
+  o.querySelector("[data-qr]").addEventListener("click", ()=>{ closeOverlay("punch-choice-ov"); showMyQr(emp); });
+  o.querySelector("[data-cancel]").addEventListener("click", ()=>closeOverlay("punch-choice-ov"));
+  o.addEventListener("click", e=>{ if(e.target===o) closeOverlay("punch-choice-ov"); });
+}
+function closeOverlay(id){ const o=document.getElementById(id); if(o) o.remove(); }
+function showMyQr(emp){
+  const lien = "https://cevapizza11.github.io/equipier/#moi/" + emp.id;
+  closeOverlay("qr-ov");
+  const o = document.createElement("div"); o.id = "qr-ov";
+  o.style.cssText = "position:fixed;inset:0;z-index:9000;background:rgba(6,7,10,.96);display:flex;align-items:center;justify-content:center;padding:22px;font-family:Inter,sans-serif";
+  o.innerHTML = `<div style="width:100%;max-width:360px;text-align:center">
+    <div style="font-size:19px;font-weight:700;color:#f1f1f1;margin-bottom:5px">Mon espace équipier</div>
+    <div style="font-size:13px;color:#9a9a9a;margin-bottom:16px;line-height:1.5">Scanne ce QR avec l'appareil photo de ton téléphone pour installer ton espace (planning, congés, absences…). Au 1<sup>er</sup> accès, tape ton code PIN.</div>
+    <div id="qr-box" style="background:#fff;padding:14px;border-radius:14px;display:inline-block;line-height:0"></div>
+    <div style="font-size:18px;font-weight:700;color:var(--gold,#d4af37);margin-top:14px">${escapeHtml(emp.name)}</div>
+    <button id="qr-close" style="margin-top:20px;width:100%;background:var(--gold,#d4af37);color:#1a1400;border:none;border-radius:14px;padding:15px;font-size:16px;font-weight:700;cursor:pointer">Fermer</button>
+  </div>`;
+  document.body.appendChild(o);
+  try{ new QRCode(document.getElementById("qr-box"), {text:lien, width:230, height:230, colorDark:"#000000", colorLight:"#ffffff", correctLevel:QRCode.CorrectLevel.M}); }
+  catch(e){ document.getElementById("qr-box").textContent = "(QR indisponible)"; }
+  document.getElementById("qr-close").addEventListener("click", ()=>closeOverlay("qr-ov"));
+  o.addEventListener("click", e=>{ if(e.target===o) closeOverlay("qr-ov"); });
+}
+// Après le PIN : si une action a été choisie dans le menu, on la réalise directement
+function finishPunch(emp){
+  if(state.pendingPunch){ const t = state.pendingPunch; state.pendingPunch = null; doPunch(emp, t); }
+  else { proceedToPunch(emp); }
+}
 function proceedToPunch(emp){
   const {status} = lastStatusFor(emp.id);
   const actions = nextActionsFor(status);
