@@ -1314,6 +1314,25 @@ async function removeEmployee(id){
 document.getElementById("add-employee-btn").addEventListener("click", ()=>openEmployeeModal(null));
 document.getElementById("emp-modal-cancel").addEventListener("click", closeEmployeeModal);
 
+// QR code de l'Espace équipier (affiché sur la fiche d'un équipier existant) — 03/12/2026
+let _qrEquipier = null;
+function afficherQrEquipier(id){
+  const box = document.getElementById("emp-qr-box");
+  const cont = document.getElementById("emp-qr");
+  if(!box || !cont) return;
+  if(!id || typeof QRCode === "undefined"){ box.style.display = "none"; cont.innerHTML = ""; return; }
+  const lien = "https://cevapizza11.github.io/equipier/#moi/" + id;
+  cont.innerHTML = "";
+  try{ _qrEquipier = new QRCode(cont, {text:lien, width:120, height:120, colorDark:"#000000", colorLight:"#ffffff", correctLevel:QRCode.CorrectLevel.M}); }
+  catch(e){ box.style.display="none"; return; }
+  box.style.display = "";
+  const cp = document.getElementById("emp-qr-copy");
+  if(cp) cp.onclick = ()=>{
+    (navigator.clipboard ? navigator.clipboard.writeText(lien) : Promise.reject())
+      .then(()=>{ cp.textContent="✓ Lien copié"; setTimeout(()=>cp.textContent="📋 Copier le lien",1600); })
+      .catch(()=>{ prompt("Copie ce lien :", lien); });
+  };
+}
 function openEmployeeModal(id){
   const modal = document.getElementById("employee-modal");
   const title = document.getElementById("employee-modal-title");
@@ -1337,6 +1356,7 @@ function openEmployeeModal(id){
   }
   photoModifiee = false;
   afficherPhotoModal();
+  afficherQrEquipier(id);
   modal.classList.add("show");
 }
 let photoModal = null, photoModifiee = false;

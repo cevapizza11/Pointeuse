@@ -389,7 +389,7 @@ a{color:var(--gold)}
     <button id="activation-btn" style="width:100%;margin-top:12px;padding:14px;border:none;border-radius:12px;background:var(--gold-lo);color:var(--ink);font-weight:700;font-size:16px;cursor:pointer">🔓 Activer</button>
     <div id="activation-err" style="color:var(--red);font-size:13px;min-height:18px;margin-top:10px"></div>
     <button id="activation-oubli" type="button" style="background:none;border:none;color:var(--gold);text-decoration:underline;font-size:13px;cursor:pointer;margin-top:4px">Mot de passe oublié ?</button>
-    <div style="font-size:11px;color:var(--muted);margin-top:14px">Pointeuse · v.20/11/2026 16:55</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:14px">Pointeuse · v.03/12/2026 18:30</div>
   </div>
 </div>
 <div id="app">
@@ -399,7 +399,7 @@ a{color:var(--gold)}
     <div class="topbar">
       <div class="brand">
         <div class="brand-mark">M&S</div>
-        <div class="brand-text">MOULE & SMILE<span>Pointage équipe · v.20/11/2026 16:55</span></div>
+        <div class="brand-text">MOULE & SMILE<span>Pointage équipe · v.03/12/2026 18:30</span></div>
       </div>
       <div class="clock" id="home-clock">--:--<span class="date" id="home-date">—</span></div>
       <div class="admin-dot" id="admin-dot-trigger" title=""></div>
@@ -629,6 +629,16 @@ a{color:var(--gold)}
     <div class="modal">
       <h3 id="employee-modal-title">Ajouter un équipier</h3>
       <input type="hidden" id="emp-id-field">
+      <div class="field" id="emp-qr-box" style="display:none">
+        <label>QR code — Espace équipier</label>
+        <div style="display:flex;align-items:center;gap:14px;background:#141414;border:1px solid #2a2a2a;border-radius:12px;padding:12px">
+          <div id="emp-qr" style="background:#fff;padding:7px;border-radius:8px;line-height:0"></div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:12px;color:var(--muted);line-height:1.45">L'équipier scanne ce QR avec son téléphone pour installer son espace (planning, congés, absences, arrêts). Au 1<sup>er</sup> accès, il tape son code PIN.</div>
+            <button type="button" class="btn btn-ghost btn-sm" id="emp-qr-copy" style="margin-top:8px">📋 Copier le lien</button>
+          </div>
+        </div>
+      </div>
       <div class="field">
         <label>Photo (affichée sur l'écran de pointage)</label>
         <div style="display:flex;align-items:center;gap:12px">
@@ -708,6 +718,7 @@ a{color:var(--gold)}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="app.js?v=202611201655"></script>
+<script src="qrcode.min.js?v=202612031830"></script>
+<script src="app.js?v=202612031830"></script>
 </body>
 </html>
