@@ -1395,6 +1395,7 @@ function openEmployeeModal(id){
     document.getElementById("emp-contract-type-field").value = ({temps_plein:"CDI",temps_partiel:"CDI"})[emp.contractType] || emp.contractType || "";
     document.getElementById("emp-contract-hours-field").value = emp.contractHours || "";
     document.getElementById("emp-time-field").value = emp.plannedTime || "";
+    document.getElementById("emp-chef-field").checked = (emp.role === "chef");
     photoModal = emp.photo || null;
   } else {
     title.textContent = "Ajouter un équipier";
@@ -1403,6 +1404,7 @@ function openEmployeeModal(id){
     document.getElementById("emp-contract-type-field").value = "";
     document.getElementById("emp-contract-hours-field").value = "";
     document.getElementById("emp-time-field").value = "";
+    document.getElementById("emp-chef-field").checked = false;
     photoModal = null;
   }
   photoModifiee = false;
@@ -1433,6 +1435,7 @@ document.getElementById("emp-modal-save").addEventListener("click", async ()=>{
   const contractHoursRaw = document.getElementById("emp-contract-hours-field").value;
   const contractHours = contractHoursRaw ? parseFloat(contractHoursRaw) : null;
   const plannedTime = document.getElementById("emp-time-field").value;
+  const estChef = document.getElementById("emp-chef-field").checked;
 
   if(!name){ showToast("Le nom est obligatoire"); return; }
   if(!contractType){ showToast("Le type de contrat est obligatoire"); return; }
@@ -1443,11 +1446,11 @@ document.getElementById("emp-modal-save").addEventListener("click", async ()=>{
 
   try{
     if(id){
-      await db.collection("employees").doc(id).update({ name, contractType, contractHours, plannedTime, ...(photoModifiee ? { photo: photoModal || firebase.firestore.FieldValue.delete() } : {}) });
+      await db.collection("employees").doc(id).update({ name, contractType, contractHours, plannedTime, role: estChef ? "chef" : firebase.firestore.FieldValue.delete(), ...(photoModifiee ? { photo: photoModal || firebase.firestore.FieldValue.delete() } : {}) });
       showToast("Équipier modifié ✓");
     } else {
       await db.collection("employees").add({
-        name, contractType, contractHours, plannedTime, active:true, pinHash:null, ...(photoModal ? { photo: photoModal } : {}),
+        name, contractType, contractHours, plannedTime, active:true, pinHash:null, ...(estChef ? { role:"chef" } : {}), ...(photoModal ? { photo: photoModal } : {}),
         createdAt: firebase.firestore.Timestamp.now()
       });
       showToast("Équipier ajouté ✓");
