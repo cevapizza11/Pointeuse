@@ -1738,6 +1738,66 @@ document.getElementById("save-settings-btn").addEventListener("click", async ()=
 });
 
 // ============================================================
+// ADMIN — REMISE À ZÉRO
+// ============================================================
+async function wipeCollection(name, onProgress){
+  let total = 0;
+  while(true){
+    const snap = await db.collection(name).limit(400).get({source:"server"});
+    if(snap.empty) break;
+    const batch = db.batch();
+    snap.docs.forEach(d=>batch.delete(d.ref));
+    await batch.commit();
+    total += snap.size;
+    if(onProgress) onProgress(total);
+  }
+  return total;
+}
+
+document.getElementById("reset-btn").addEventListener("click", async ()=>{
+  const status = document.getElementById("reset-status");
+  const targets = [];
+  if(document.getElementById("reset-punches").checked)   targets.push(["punches","pointages"]);
+  if(document.getElementById("reset-anomalies").checked) targets.push(["anomalies","anomalies"]);
+  if(document.getElementById("reset-absences").checked)  targets.push(["absences","absences"]);
+  if(!targets.length){ showToast("Coche au moins une case"); return; }
+
+  const pin = document.getElementById("reset-admin-pin").value.trim();
+  if(!pin || (await sha256("ADMIN:" + pin)) !== state.settings.adminPinHash){
+    showToast("Code admin incorrect"); return;
+  }
+  if(document.getElementById("reset-confirm").value.trim().toUpperCase() !== "EFFACER"){
+    showToast("Tape EFFACER pour confirmer"); return;
+  }
+  const liste = targets.map(t=>t[1]).join(", ");
+  if(!confirm("Effacer définitivement : " + liste + " ?\n\nC'est irréversible. Les équipiers et les réglages sont gardés.")) return;
+
+  const btn = document.getElementById("reset-btn");
+  btn.disabled = true;
+  const bilan = [];
+  try{
+    for(const [col, label] of targets){
+      status.textContent = "Suppression des " + label + "…";
+      const n = await wipeCollection(col, (k)=>{ status.textContent = "Suppression des " + label + "… " + k; });
+      bilan.push(n + " " + label);
+    }
+    status.textContent = "✓ Effacé : " + bilan.join(", ") + ". Rechargement…";
+    showToast("Remise à zéro faite ✓", 3000);
+    document.getElementById("reset-admin-pin").value = "";
+    document.getElementById("reset-confirm").value = "";
+    setTimeout(()=>location.reload(), 2500);
+  }catch(e){
+    console.error(e);
+    status.textContent = "Erreur : " + (e.code === "permission-denied"
+      ? "les règles Firestore refusent la suppression (connecte-toi avec le compte gérant)."
+      : (e.message || e)) + (bilan.length ? " Déjà effacé : " + bilan.join(", ") + "." : "");
+    showToast("Erreur pendant la remise à zéro");
+  }finally{
+    btn.disabled = false;
+  }
+});
+
+// ============================================================
 // INIT
 // ============================================================
 async function init(){

@@ -389,7 +389,7 @@ a{color:var(--gold)}
     <button id="activation-btn" style="width:100%;margin-top:12px;padding:14px;border:none;border-radius:12px;background:var(--gold-lo);color:var(--ink);font-weight:700;font-size:16px;cursor:pointer">🔓 Activer</button>
     <div id="activation-err" style="color:var(--red);font-size:13px;min-height:18px;margin-top:10px"></div>
     <button id="activation-oubli" type="button" style="background:none;border:none;color:var(--gold);text-decoration:underline;font-size:13px;cursor:pointer;margin-top:4px">Mot de passe oublié ?</button>
-    <div style="font-size:11px;color:var(--muted);margin-top:14px">Pointeuse · v.04/12/2026 09:10</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:14px">Pointeuse · v.13/12/2026 18:25</div>
   </div>
 </div>
 <div id="app">
@@ -399,7 +399,7 @@ a{color:var(--gold)}
     <div class="topbar">
       <div class="brand">
         <div class="brand-mark">M&S</div>
-        <div class="brand-text">MOULE & SMILE<span>Pointage équipe · v.04/12/2026 09:10</span></div>
+        <div class="brand-text">MOULE & SMILE<span>Pointage équipe · v.13/12/2026 18:25</span></div>
       </div>
       <div class="clock" id="home-clock">--:--<span class="date" id="home-date">—</span></div>
       <div class="admin-dot" id="admin-dot-trigger" title=""></div>
@@ -607,6 +607,24 @@ a{color:var(--gold)}
             <input type="password" id="setting-admin-pin" placeholder="••••" maxlength="6" inputmode="numeric">
           </div>
           <button class="btn btn-primary" id="save-settings-btn">Enregistrer</button>
+        </div>
+
+        <div style="background:var(--surface);border-radius:14px;padding:22px;max-width:420px;box-shadow:0 2px 8px rgba(0,0,0,0.06);margin-top:18px;border:1.5px solid rgba(229,72,77,0.35);">
+          <div style="font-weight:700;color:var(--red);margin-bottom:6px;">⚠️ Remise à zéro</div>
+          <div style="font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:14px;">Efface définitivement les données choisies (essais, nouvelle saison). <b>Les équipiers, leurs PIN, le code admin et les réglages sont gardés.</b> Pense à exporter tes rapports avant si tu en as besoin.</div>
+          <label style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;font-size:14px;"><input type="checkbox" id="reset-punches" checked> <span>Tous les pointages</span></label>
+          <label style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;font-size:14px;"><input type="checkbox" id="reset-anomalies" checked> <span>Toutes les anomalies</span></label>
+          <label style="display:flex;gap:8px;align-items:flex-start;margin-bottom:14px;font-size:14px;"><input type="checkbox" id="reset-absences"> <span>Toutes les absences / congés<br><small style="color:var(--muted)">(communes avec Planning &amp; RH et l'appli Équipier)</small></span></label>
+          <div class="field">
+            <label>Code admin</label>
+            <input type="password" id="reset-admin-pin" placeholder="••••" maxlength="6" inputmode="numeric" autocomplete="off">
+          </div>
+          <div class="field">
+            <label>Tape EFFACER pour confirmer</label>
+            <input type="text" id="reset-confirm" placeholder="EFFACER" autocomplete="off" autocapitalize="characters">
+          </div>
+          <button class="btn btn-danger" id="reset-btn">Remettre à zéro</button>
+          <div id="reset-status" style="font-size:13px;color:var(--muted);margin-top:10px;min-height:18px;"></div>
         </div>
       </div>
 
